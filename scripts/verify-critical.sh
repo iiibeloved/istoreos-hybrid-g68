@@ -27,6 +27,9 @@ FILE="${2:?用法: verify-critical.sh config|<manifest> <文件>}"
 [ -f "$FILE" ] || { echo "::error::关键包守卫: 文件不存在 $FILE"; exit 1; }
 
 CRIT="swconfig kmod-swconfig kmod-switch-rtl8366-smi kmod-switch-rtl8367b dnsmasq-full"
+# 复位键驱动链（系统运行时长按 Reset 恢复出厂）：iStoreOS 24.10 adc-keys 已 builtin，
+# 但其 io-channel 由 kmod-iio-rockchip-saradc 提供，缺它则 adc-keys deferred probe。
+RESET_KEY="kmod-iio-rockchip-saradc"
 # 蜂窝能力整体移除（用户决策 2026-11-22）：固件不含任何 4G/5G/短信应用，
 # 但保留 kmod-phy-smsc / kmod-usb-net-smsc95xx（SMSC 以太网 PHY 驱动，名字含 sms 但与蜂窝无关）。
 # 上游 feed 漂移或 package-guard 去重可能把这些包重新带入，必须在两阶段拦截。
@@ -85,6 +88,24 @@ for p in $SMSC_NET; do
 		ok "SMSC 网络驱动 $p 保留"
 	else
 		bad "SMSC 网络驱动 $p 缺失（误禁会破坏网络，与蜂窝无关）"
+	fi
+done
+
+echo
+echo "== [guard] 复位键驱动链（$MODE: $FILE）=="
+# 系统运行时复位键恢复出厂：saradc 提供 io-channel，adc-keys builtin 读取并上报 KEY_RESTART。
+# iStoreOS 24.10 内核已 builtin CONFIG_KEYBOARD_ADC（adc-keys），但其 io-channel 来自
+# kmod-iio-rockchip-saradc；该 kmod 若被 defconfig 丢弃，adc-keys 将永远 deferred probe，
+# 长按 Reset 无效（2026-11-28 发布产物实测缺此包）。两阶段都必须断言。
+for p in $RESET_KEY; do
+	case "$MODE" in
+		config)   pat="^CONFIG_PACKAGE_${p}=y$" ;;
+		manifest) pat="^${p} - " ;;
+	esac
+	if grep -qE "$pat" "$FILE"; then
+		ok "复位键驱动 $p"
+	else
+		bad "复位键驱动 $p 缺失（adc-keys 将永远 deferred probe，长按 Reset 无效）"
 	fi
 done
 
