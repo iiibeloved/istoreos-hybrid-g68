@@ -27,9 +27,13 @@ FILE="${2:?用法: verify-critical.sh config|<manifest> <文件>}"
 [ -f "$FILE" ] || { echo "::error::关键包守卫: 文件不存在 $FILE"; exit 1; }
 
 CRIT="swconfig kmod-swconfig kmod-switch-rtl8366-smi kmod-switch-rtl8367b dnsmasq-full"
-# 复位键驱动链（系统运行时长按 Reset 恢复出厂）：iStoreOS 24.10 adc-keys 已 builtin，
-# 但其 io-channel 由 kmod-iio-rockchip-saradc 提供，缺它则 adc-keys deferred probe。
-RESET_KEY="kmod-iio-rockchip-saradc"
+# 复位键驱动链（系统运行时长按 Reset 恢复出厂）：adc-keys 上报 KEY_RESTART 后，
+# 还需要 kmod-button-hotplug 把事件转成 uevent 交给 procd，以及 kmod-input-core 提供输入子系统。
+# iStoreOS 24.10 adc-keys 已 builtin，但其 io-channel 由 kmod-iio-rockchip-saradc 提供；
+# 任一环缺失都会让「守卫看似通过、按键却无反应」。
+RESET_KEY="kmod-iio-rockchip-saradc kmod-button-hotplug kmod-input-core"
+# 全链：saradc(io-channel) -> adc-keys(KEY_RESTART) -> button-hotplug(uevent) -> input-core；
+# 任一环缺失都会让守卫看似通过、真机按键却无反应（2026-11-29 行为层复验补入）。
 # 蜂窝能力整体移除（用户决策 2026-11-22）：固件不含任何 4G/5G/短信应用，
 # 但保留 kmod-phy-smsc / kmod-usb-net-smsc95xx（SMSC 以太网 PHY 驱动，名字含 sms 但与蜂窝无关）。
 # 上游 feed 漂移或 package-guard 去重可能把这些包重新带入，必须在两阶段拦截。
