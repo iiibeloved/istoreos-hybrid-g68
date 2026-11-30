@@ -216,35 +216,78 @@ LuCI → 系统 → 备份/升级 → 上传 .img.gz → 勾选「保留配置�
 
 ## 十、本地编译
 
-> 需要自行编译或复现构建时按本节顺序执行；日常刷机无需编译。**先克隆本仓库**（内含设备层脚本与配置），再在本仓库目录内按以下命令克隆上游源码并编译；命令中的 `../scripts`、`../configs` 均指本仓库根目录下的文件。
+> 想自己编译或复现 Release 时按本节执行；日常刷机无需编译。以下命令在 **Ubuntu 22.04** 上验证，全程在本仓库根目录操作，磁盘建议留 **60 GB 以上**。每一步都对应自动构建里的同名守卫，顺序不要调换。
+
+**① 安装编译依赖**（干净系统必做，缺工具会在 `make` 阶段报奇怪错误）：
+
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libelf-dev libncurses-dev libssl-dev python3 rsync swig unzip zlib1g-dev file wget curl ca-certificates ccache time python3-pyelftools python3-setuptools python3-dev libgnutls28-dev device-tree-compiler bc bzip2 patch perl cpio xsltproc
+```
+
+**② 克隆本仓库**（含设备层脚本与配置），再克隆上游源码到本仓库目录内：
 
 ```sh
 git clone https://github.com/iiibeloved/istoreos-hybrid-g68.git
 cd istoreos-hybrid-g68
 git clone --depth 1 -b istoreos-24.10 https://github.com/istoreos/istoreos.git
-sh scripts/apply-device.sh istoreos          # 注入设备层
-sh scripts/selftest.sh istoreos              # 静态自检
-sh scripts/hw-audit.sh                       # 硬件审核
-cd istoreos
-./scripts/feeds update -a
-sh ../scripts/feed-pin.sh . ../configs/feeds.lock            # 固定滚动 feed
-./scripts/feeds install -a
-sh ../scripts/feed-sources.sh . ../configs/feed-precedence.txt # 固定同名包来源
-# 配置文件与所有 scripts/*.sh 必须为 LF 行尾：CRLF 会让 grep -qx 自检、make defconfig 与 /bin/sh 失效
-cp ../configs/g68-hybrid.config .config
-make defconfig
-# defconfig 会把 EXT4FS 拉回 y，必须二次压回（自动构建已内置此步）
-sed -i -E 's/^CONFIG_TARGET_ROOTFS_EXT4FS=y$/# CONFIG_TARGET_ROOTFS_EXT4FS is not set/' .config
-sh ../scripts/dep-guard.sh . ../configs/feed-precedence.txt  # 依赖版本守卫
-sh ../scripts/verify-critical.sh config .config              # 核心网络包守卫（defconfig 后）
-make -j"$(nproc)"
-# 编译后确认内核补丁真实生效（hunk 静默失败会让编译仍成功但 LAN 全瘫）
-KDIR=$(ls -d build_dir/target-*/linux-rockchip_armv8/linux-6.6.* | head -1)
-sh ../scripts/verify-network.sh source "$KDIR"               # 补丁 hunk 应用后守卫
-sh ../scripts/verify-network.sh dts device/kernel-dts/rk3568-nsy-g68-plus.dts
+sh scripts/apply-device.sh istoreos          # 注入设备层（含小包源 feeds.conf、分区表、复位键脚本）
+sh scripts/selftest.sh istoreos              # 静态自检：配置/补丁/脚本行尾
+sh scripts/hw-audit.sh                       # 硬件级审核：DTS ↔ 驱动/配置交叉核对
 ```
 
-产物（相对本仓库根目录）：`istoreos/bin/targets/rockchip/armv8/*nsy_g68-plus*sysupgrade.img.gz`
+**③ 更新 feeds 并锁定版本**（`../scripts`、`../configs` 指本仓库根目录）：
+
+```sh
+cd istoreos
+./scripts/feeds update -a
+sh ../scripts/feed-pin.sh . ../configs/feeds.lock            # 固定滚动 feed 到已验证提交
+./scripts/feeds install -a
+# 按名补装官方 feeds 未收纳、但本固件需要的包（缺任一会被跳过，不会中断）
+for p in quickstart luci-app-quickstart luci-app-ddns-go ddns-go \
+         luci-app-openclash luci-app-passwall luci-app-homeproxy \
+         sing-box xray-core geoview smartdns haproxy shadowsocks-rust \
+         shadowsocksr-libev simple-obfs v2ray-plugin chinadns-ng dns2socks microsocks tcping; do
+  ./scripts/feeds install "$p" >/dev/null 2>&1 || echo "跳过 $p"
+done
+sh ../scripts/feed-sources.sh . ../configs/feed-precedence.txt # 固定同名包生效来源
+# Go 工具链放宽：small feed 的 sing-box/xray/ddns-go 要求 go>=1.25，local 模式会编译失败
+for f in $(grep -rl 'GOTOOLCHAIN=local' feeds/packages/lang/golang/ 2>/dev/null); do
+  sed -i 's/GOTOOLCHAIN=local/GOTOOLCHAIN=auto/g' "$f"
+done
+```
+
+**④ 写入配置并做编译前守卫**：
+
+```sh
+cp ../configs/g68-hybrid.config .config
+make defconfig
+# defconfig 会把 EXT4FS 拉回 y，必须二次压回，否则镜像阶段 make_ext4fs 容量不足
+sed -i -E 's/^CONFIG_TARGET_ROOTFS_EXT4FS=y$/# CONFIG_TARGET_ROOTFS_EXT4FS is not set/' .config
+sh ../scripts/dep-guard.sh . ../configs/feed-precedence.txt  # 依赖版本守卫
+sh ../scripts/verify-critical.sh config .config              # 核心网络包/复位键守卫（defconfig 后）
+```
+
+**⑤ 编译**（并行失败时自动给出单线程重试命令）：
+
+```sh
+make -j"$(nproc)" || make -j1 V=s    # 并行失败则用单线程打印详细日志定位
+```
+
+**⑥ 编译后校验**（确认补丁真实生效、分区表正确、包齐全）：
+
+```sh
+KDIR=$(ls -d build_dir/target-*/linux-rockchip_armv8/linux-6.6.* | head -1)
+sh ../scripts/verify-network.sh source "$KDIR"               # 补丁 hunk 应用后守卫（防"编译成功但 LAN 死"）
+sh ../scripts/verify-network.sh dts device/kernel-dts/rk3568-nsy-g68-plus.dts
+python3 ../scripts/check-partition-table.py bin/targets/rockchip/armv8/*nsy_g68-plus*squashfs-sysupgrade.img.gz 4096
+cat bin/targets/rockchip/armv8/*.manifest > ../packages.manifest
+sh ../scripts/verify-critical.sh manifest ../packages.manifest # 最终产物包级守卫
+```
+
+产物（相对本仓库根目录）：`istoreos/bin/targets/rockchip/armv8/*nsy_g68-plus*squashfs-sysupgrade.img.gz`
+
+> 任一步守卫报错都不要刷机：按提示回到对应配置文件修正后重编；详细的失败原因与修复过程见[进阶文档](#十一进阶与可追溯文档)。
 
 ---
 
