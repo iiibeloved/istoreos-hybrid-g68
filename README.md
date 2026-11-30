@@ -87,7 +87,7 @@
 | CPU 上联 | port 6u → `eth0`、port 7u → `eth1` | 交换芯片与 SoC 的两条上联 |
 
 - 物理网口编号与逻辑口（LAN/WAN）的对应以刷机后实测为准（见 [刷机后注意事项](#六刷机后注意事项)）。
-- 面板上的 2.5G 标识口实际按 SGMII **1000 Mb/s** fixed-link 工作（真机实测），不是 2500 Mb/s。
+- 网口按 SGMII 1000 Mb/s fixed-link 工作（真机实测）。
 
 ### 3.3 分区布局
 
@@ -212,7 +212,7 @@ DTS 已把复位键映射从 `KEY_F12` 修正为 `KEY_RESTART`（`label = "reset
 10. **常见误区**：
    - 只接了 LAN 口、没接 WAN → 能进管理页但上不了外网，属正常，接好 WAN 即可。
    - 上级路由 LAN 口与本机 LAN 同为 `192.168.100.x` → 地址冲突，先在向导里把本机 LAN 改到其它网段。
-   - 面板 2.5G 标识口按 1000 Mb/s 工作 → 规格如此，不是故障。
+   - 网口按 SGMII 1000 Mb/s fixed-link 工作（真机实测）→ 规格如此，不是故障。
 
 ---
 
@@ -240,7 +240,7 @@ DTS 已把复位键映射从 `KEY_F12` 修正为 `KEY_RESTART`（`label = "reset
 - **不使用 WiFi**：G68 的 MT7916 未启用（WiFi 栈整体不选），需要无线请另行方案。
 - **DNS/DHCP 用 `dnsmasq-full`**：与 `dnsmasq` 互斥，二者只能选其一。
 - **SSL 栈为 mbedtls**：不选 `luci-ssl-openssl`（会与基座 `libustream-mbedtls` 冲突）。
-- **2.5G 口实为 1000 Mb/s**：SGMII fixed-link 真机实测值。
+- **网口 1000 Mb/s**：SGMII 1000 Mb/s fixed-link 工作（真机实测）。
 - **需真机验收**：LAN/WAN、eMMC/USB、长按 Reset、中文界面与商城建议实机逐项确认。
 
 ---
