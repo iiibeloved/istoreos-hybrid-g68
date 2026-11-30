@@ -216,9 +216,11 @@ LuCI → 系统 → 备份/升级 → 上传 .img.gz → 勾选「保留配置�
 
 ## 十、本地编译
 
-> 需要自行编译或复现构建时按本节顺序执行；日常刷机无需编译。命令中的 `../scripts`、`../configs` 指本仓库根目录下的文件，需先 `git clone` 本仓库并进入其目录再执行。
+> 需要自行编译或复现构建时按本节顺序执行；日常刷机无需编译。**先克隆本仓库**（内含设备层脚本与配置），再在本仓库目录内按以下命令克隆上游源码并编译；命令中的 `../scripts`、`../configs` 均指本仓库根目录下的文件。
 
 ```sh
+git clone https://github.com/iiibeloved/istoreos-hybrid-g68.git
+cd istoreos-hybrid-g68
 git clone --depth 1 -b istoreos-24.10 https://github.com/istoreos/istoreos.git
 sh scripts/apply-device.sh istoreos          # 注入设备层
 sh scripts/selftest.sh istoreos              # 静态自检
@@ -242,7 +244,7 @@ sh ../scripts/verify-network.sh source "$KDIR"               # 补丁 hunk 应�
 sh ../scripts/verify-network.sh dts device/kernel-dts/rk3568-nsy-g68-plus.dts
 ```
 
-产物：`istoreos/bin/targets/rockchip/armv8/*nsy_g68-plus*sysupgrade.img.gz`
+产物（相对本仓库根目录）：`istoreos/bin/targets/rockchip/armv8/*nsy_g68-plus*sysupgrade.img.gz`
 
 ---
 
