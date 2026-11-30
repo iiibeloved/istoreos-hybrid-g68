@@ -5,7 +5,7 @@
 
 > 一句话简介：给 **农商云NSY G68-PLUS和彼度云G18 Pro（RK3568,8+256）** 用的完整 iStoreOS 固件，保留官方全部应用生态，支持**长按 Reset 直接进 MaskROM** 刷机；网络采用久经真机验证的 **RTL8367S / swconfig（4 个 LAN + 1 个 WAN）** 方案。
 
-第一次接触本固件？按顺序看这四节即可完成刷机：**[固件特点](#二固件特点) → [刷机前注意事项](#四刷机前注意事项) → [刷机方法](#五刷机方法) → [刷机后注意事项](#六刷机后注意事项)**。想了解实现细节与排错过程，见文末[进阶文档](#十进阶与可追溯文档)。
+第一次接触本固件？按顺序看这四节即可完成刷机：**[固件特点](#二固件特点) → [刷机前注意事项](#四刷机前注意事项) → [刷机方法](#五刷机方法) → [刷机后注意事项](#六刷机后注意事项)**。想了解实现细节与排错过程，见文末[进阶文档](#十一进阶与可追溯文档)。
 
 ---
 
@@ -20,7 +20,8 @@
 - [七、下载与校验](#七下载与校验)
 - [八、已知限制](#八已知限制)
 - [九、常见问题](#九常见问题)
-- [十、进阶与可追溯文档](#十进阶与可追溯文档)
+- [十、本地编译](#十本地编译)
+- [十一、进阶与可追溯文档](#十一进阶与可追溯文档)
 - [致谢](#致谢)
 
 ---
@@ -51,7 +52,7 @@
 - **完整 iStoreOS 生态**：商店、初始化向导、Docker、SMB 共享（`samba4` / `ksmbd`）、WebDAV、NFS、文件管理 / 传输、定时控制、上网行为管理等应用全部内置。
 - **稳定可升级、持续跟随上游**：每次构建以 iStoreOS 官方包清单为基准去重，滚动 feed 锁定到已验证提交，编译前做依赖版本校验，避免上游静默漂移导致构建失败。
 - **中文界面到位，不留孤儿菜单**：仅当对应应用确实安装时才覆盖其中文界面，不会出现空菜单项；DDNS-Go、Lucky 等较新 Go 应用已随固件提供。
-- **核心功能有自动守卫**：网络生命线、蜂窝能力移除、长按进 MaskROM 与复位键按时分流在构建过程被逐项校验，跟随上游更新不会让这些能力退化（见[进阶文档](#十进阶与可追溯文档)）。
+- **核心功能有自动守卫**：网络生命线、蜂窝能力移除、长按进 MaskROM 与复位键按时分流在构建过程被逐项校验，跟随上游更新不会让这些能力退化（见[进阶文档](#十一进阶与可追溯文档)）。
 
 ---
 
@@ -201,7 +202,7 @@ LuCI → 系统 → 备份/升级 → 上传 .img.gz → 勾选「保留配置�
 
 | 现象 | 处理 |
 | --- | --- |
-| 刷机后只能当交换机、拿不到 IP、无 WAN | 核对 Release 的 `packages.manifest` 是否含三个内核驱动 `kmod-switch-rtl8367b` / `kmod-switch-rtl8366-smi` / `kmod-swconfig` 及用户态 `swconfig`；本固件已包含全部修复，缺任一需重刷带修复的新版（排查细节见[进阶文档](#十进阶与可追溯文档)） |
+| 刷机后只能当交换机、拿不到 IP、无 WAN | 核对 Release 的 `packages.manifest` 是否含三个内核驱动 `kmod-switch-rtl8367b` / `kmod-switch-rtl8366-smi` / `kmod-swconfig` 及用户态 `swconfig`；本固件已包含全部修复，缺任一需重刷带修复的新版（排查细节见[进阶文档](#十一进阶与可追溯文档)） |
 | 能进管理页但上不了外网 | 检查 WAN 口是否接了上级路由 / 光猫；WAN 是否为 DHCP；上级 LAN 是否与本机能正常连通 |
 | 管理页打不开 | 用 `ipconfig` 查电脑默认网关再访问；或确认处于同网段；首次启动请等 1~3 分钟 |
 | RKDevTool 找不到 MaskROM 设备 | 检查驱动、USB 线（须为数据线）与 OTG 口；长按 Reset 时序或改用短接触点法 |
@@ -213,11 +214,43 @@ LuCI → 系统 → 备份/升级 → 上传 .img.gz → 勾选「保留配置�
 
 ---
 
-## 十、进阶与可追溯文档
+## 十、本地编译
+
+> 需要自行编译或复现构建时按本节顺序执行；日常刷机无需编译。命令中的 `../scripts`、`../configs` 指本仓库根目录下的文件，需先 `git clone` 本仓库并进入其目录再执行。
+
+```sh
+git clone --depth 1 -b istoreos-24.10 https://github.com/istoreos/istoreos.git
+sh scripts/apply-device.sh istoreos          # 注入设备层
+sh scripts/selftest.sh istoreos              # 静态自检
+sh scripts/hw-audit.sh                       # 硬件审核
+cd istoreos
+./scripts/feeds update -a
+sh ../scripts/feed-pin.sh . ../configs/feeds.lock            # 固定滚动 feed
+./scripts/feeds install -a
+sh ../scripts/feed-sources.sh . ../configs/feed-precedence.txt # 固定同名包来源
+# 配置文件与所有 scripts/*.sh 必须为 LF 行尾：CRLF 会让 grep -qx 自检、make defconfig 与 /bin/sh 失效
+cp ../configs/g68-hybrid.config .config
+make defconfig
+# defconfig 会把 EXT4FS 拉回 y，必须二次压回（自动构建已内置此步）
+sed -i -E 's/^CONFIG_TARGET_ROOTFS_EXT4FS=y$/# CONFIG_TARGET_ROOTFS_EXT4FS is not set/' .config
+sh ../scripts/dep-guard.sh . ../configs/feed-precedence.txt  # 依赖版本守卫
+sh ../scripts/verify-critical.sh config .config              # 核心网络包守卫（defconfig 后）
+make -j"$(nproc)"
+# 编译后确认内核补丁真实生效（hunk 静默失败会让编译仍成功但 LAN 全瘫）
+KDIR=$(ls -d build_dir/target-*/linux-rockchip_armv8/linux-6.6.* | head -1)
+sh ../scripts/verify-network.sh source "$KDIR"               # 补丁 hunk 应用后守卫
+sh ../scripts/verify-network.sh dts device/kernel-dts/rk3568-nsy-g68-plus.dts
+```
+
+产物：`istoreos/bin/targets/rockchip/armv8/*nsy_g68-plus*sysupgrade.img.gz`
+
+---
+
+## 十一、进阶与可追溯文档
 
 本 README 只讲**怎么用**。以下踩坑记录、实现路径与构建机制已整理到独立档案，供查询与学习：
 
-- [docs/TECHNICAL_NOTES.md](docs/TECHNICAL_NOTES.md) —— 复位键依赖链与静默盲区修复、电源灯选型过程、关键机制、构建流水线、仓库结构、不变量清单、上游更新如何守住、本地构建命令。
+- [docs/TECHNICAL_NOTES.md](docs/TECHNICAL_NOTES.md) —— 复位键依赖链与静默盲区修复、电源灯选型过程、关键机制、构建流水线、仓库结构、不变量清单、上游更新如何守住。本地编译命令见[十、本地编译](#十本地编译)。
 
 ---
 
