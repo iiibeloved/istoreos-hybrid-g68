@@ -1,9 +1,9 @@
-# NSY G68-PLUS · iStoreOS 杂交固件（swconfig 版）
+# 农商云NSY G68-PLUS和彼度云G18 Pro（RK3568,8+256） · iStoreOS 杂交固件（swconfig 版）
 
 [![构建状态](https://github.com/iiibeloved/istoreos-hybrid-g68/actions/workflows/build.yml/badge.svg)](https://github.com/iiibeloved/istoreos-hybrid-g68/actions/workflows/build.yml)
 [![最新 Release](https://img.shields.io/github/v/release/iiibeloved/istoreos-hybrid-g68)](https://github.com/iiibeloved/istoreos-hybrid-g68/releases/latest)
 
-> 一句话简介：给 **农商云 NSY G68-PLUS（RK3568）** 用的完整 iStoreOS 固件，保留官方全部应用生态，并加入**长按 Reset 直接进 MaskROM** 的刷机体验；网络采用久经真机验证的 **RTL8367S / swconfig（4 个 LAN + 1 个 WAN）** 方案。
+> 一句话简介：给 **农商云NSY G68-PLUS和彼度云G18 Pro（RK3568,8+256）** 用的完整 iStoreOS 固件，保留官方全部应用生态，并加入**长按 Reset 直接进 MaskROM** 的刷机体验；网络采用久经真机验证的 **RTL8367S / swconfig（4 个 LAN + 1 个 WAN）** 方案。
 
 如果你是第一次接触本固件，建议只看下面四节即可完成刷机：**[固件特点](#二固件特点) → [刷机前注意事项](#四刷机前注意事项) → [刷机方法](#五刷机方法) → [刷机后注意事项](#六刷机后注意事项)**。其余章节是进阶说明。
 
@@ -28,7 +28,7 @@
 
 ## 一、这是什么
 
-本固件面向 **RK3568 架构的 G68-PLUS 软路由 / NAS 小板**，把两套经过验证的成果合在一起：
+本固件面向 **农商云NSY G68-PLUS和彼度云G18 Pro（RK3568,8+256）** 软路由 / NAS 小板，把两套经过验证的成果合在一起：
 
 | 组成 | 来源 | 带来的好处 |
 | --- | --- | --- |
