@@ -251,12 +251,34 @@ else
 	fi
 fi
 
-# ---------- 7.10) 内置独立仓库应用版本记录（构建时动态读取，写入固件） ----------
-# 两个单包仓库每次构建都实时拉取 main 最新版，版本动态不写死；这里从实际投递的
-# Makefile 读出版本号，写入 files/etc/g68-app-versions 随固件发布，Release 说明从这里取用。
+# ---------- 7.10) 内置独立仓库应用版本守卫 + 构建时版本记录 ----------
+# 两个单包仓库每次构建都实时拉取 main 最新版，版本是动态的：这里从实际投递的
+# Makefile 读出版本，做最低版本守卫（回退即终止），并记录版本与源码 commit。
+# 结果写入 files/etc/g68-app-versions 随固件发布，Release 说明再从这里取用。
+MENUSORT_MIN_VERSION=1.0.8
+ADGUARDHOME_MIN_VERSION=1.0.0
 
-MENUSORT_VERSION="$(sed -n 's/^PKG_VERSION:=//p' "$MENUDIR/Makefile" | head -1)-r$(sed -n 's/^PKG_RELEASE:=//p' "$MENUDIR/Makefile" | head -1)"
-ADGUARDHOME_VERSION="$(sed -n 's/^PKG_VERSION:=//p' "$AGHDIR/Makefile" | head -1)-r$(sed -n 's/^PKG_RELEASE:=//p' "$AGHDIR/Makefile" | head -1)"
+g68_pkg_field() {
+	sed -n "s/^$2:=//p" "$1/Makefile" 2>/dev/null | head -n1 | tr -d '[:space:]'
+}
+
+g68_version_guard() {
+	# $1=包名 $2=包目录 $3=最低版本
+	V=$(g68_pkg_field "$2" PKG_VERSION)
+	R=$(g68_pkg_field "$2" PKG_RELEASE)
+	[ -n "$V" ] && printf '%s' "$V" | grep -Eq '^[0-9]+(\.[0-9]+){1,3}$' \
+		|| die "$1 Makefile 缺少合法 PKG_VERSION（读到: '$V'）"
+	[ -n "$R" ] && printf '%s' "$R" | grep -Eq '^[0-9]+$' \
+		|| die "$1 Makefile 缺少合法 PKG_RELEASE（读到: '$R'）"
+	LOWEST=$(printf '%s\n%s\n' "$3" "$V" | sort -V | head -n1)
+	[ "$LOWEST" = "$3" ] || die "$1 版本回退: $V < 最低要求 $3"
+	G68_VER="${V}-r${R}"
+}
+
+g68_version_guard luci-app-menusort "$MENUDIR" "$MENUSORT_MIN_VERSION"
+MENUSORT_VERSION="$G68_VER"
+g68_version_guard luci-app-adguardhome "$AGHDIR" "$ADGUARDHOME_MIN_VERSION"
+ADGUARDHOME_VERSION="$G68_VER"
 
 mkdir -p "$ROOT/files/etc"
 {
