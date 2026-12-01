@@ -207,6 +207,26 @@ else
 	say "feeds.conf: small 源已存在"
 fi
 
+
+# ---------- 7.8) 服务菜单排序应用 luci-app-menusort（独立仓库单包）----------
+# LuCI 服务菜单默认按英文 A-Z 排，中文界面下看起来杂乱。本包提供按
+# 「英文名 A-Z → 中文名拼音」一键排序（/usr/bin/menusort），架构 all，
+# 仅依赖 luci-base；与 standalone 固件保持一致。overlay-only 仓库没有
+# 完整源码树，构建开始时把该包 clone 进上游 package/ 即可被 config 选中。
+MENUDIR="$ROOT/package/luci-app-menusort"
+if [ -f "$MENUDIR/Makefile" ] && grep -q 'PKG_NAME:=luci-app-menusort' "$MENUDIR/Makefile"; then
+	say "menusort 已存在（$MENUDIR），跳过 clone"
+else
+	rm -rf "$MENUDIR"
+	if git clone --depth 1 "$MENU_URL" "$MENUDIR"; then
+		rm -rf "$MENUDIR/.git" "$MENUDIR/.github"
+		say "menusort 已投递到 package/luci-app-menusort"
+	else
+		rm -rf "$MENUDIR"
+		die "menusort 克隆失败——服务菜单排序能力不可缺失"
+	fi
+fi
+
 # ---------- 8) 核心功能守卫 ----------
 sh "$HERE/scripts/verify-maskrom.sh" "$ROOT" || die "长按 Reset→MaskROM 核心功能校验失败"
 say "完成（overlay-only，u-boot $UV，核心功能守卫通过）"

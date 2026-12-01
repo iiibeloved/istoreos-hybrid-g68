@@ -392,6 +392,15 @@ grep -q 'cat "$DEV/kernel-config"' "$HERE/scripts/apply-device.sh" \
 	&& ok "apply-device.sh 会把 kernel-config 追加到内核 config" \
 	|| bad "apply-device.sh 未投递 kernel-config（符号不会生效）"
 
+
+echo "== 16. 服务菜单排序应用 menusort 守卫 =="
+grep -qx 'CONFIG_PACKAGE_luci-app-menusort=y' "$CFG" \
+	&& ok "已选 luci-app-menusort（服务菜单中英排序）" \
+	|| bad "缺少 luci-app-menusort（服务菜单将保持默认乱序）"
+grep -q 'git clone --depth 1.*luci-app-menusort' "$HERE/scripts/apply-device.sh" \
+	&& ok "apply-device.sh 会投递 menusort 源码包" \
+	|| bad "apply-device.sh 未投递 menusort（config 项会被丢弃）"
+
 if [ "$FAIL" -gt 0 ]; then
 	echo "自检失败：$FAIL 项"
 	exit 1
