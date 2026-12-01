@@ -227,6 +227,26 @@ else
 	fi
 fi
 
+
+
+# ---------- 7.9) AdGuard Home 管理应用 luci-app-adguardhome（独立仓库单包）----------
+# LuCI 服务菜单管理 Docker 版 AdGuard Home：安装插件仅添加菜单，进入页面
+# 配置目录并点击「安装」后才真正拉取镜像部署容器（与 Home Assistant 一致）。
+# overlay-only 仓库没有完整源码树，构建开始时 clone 进上游 package/ 即可被 config 选中。
+AGHDIR="$ROOT/package/luci-app-adguardhome"
+if [ -f "$AGHDIR/Makefile" ] && grep -q 'PKG_NAME:=luci-app-adguardhome' "$AGHDIR/Makefile"; then
+	say "adguardhome 已存在（$AGHDIR），跳过 clone"
+else
+	rm -rf "$AGHDIR"
+	if git clone --depth 1 "https://github.com/iiibeloved/luci-app-adguardhome" "$AGHDIR"; then
+		rm -rf "$AGHDIR/.git" "$AGHDIR/.github"
+		say "adguardhome 已投递到 package/luci-app-adguardhome"
+	else
+		rm -rf "$AGHDIR"
+		die "adguardhome 克隆失败——AdGuard Home 服务菜单不可缺失"
+	fi
+fi
+
 # ---------- 8) 核心功能守卫 ----------
 sh "$HERE/scripts/verify-maskrom.sh" "$ROOT" || die "长按 Reset→MaskROM 核心功能校验失败"
 say "完成（overlay-only，u-boot $UV，核心功能守卫通过）"
