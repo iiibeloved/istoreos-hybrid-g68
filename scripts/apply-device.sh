@@ -218,7 +218,7 @@ if [ -f "$MENUDIR/Makefile" ] && grep -q 'PKG_NAME:=luci-app-menusort' "$MENUDIR
 	say "menusort 已存在（$MENUDIR），跳过 clone"
 else
 	rm -rf "$MENUDIR"
-	if git clone --depth 1 "$MENU_URL" "$MENUDIR"; then
+	if git clone --depth 1 "https://github.com/iiibeloved/luci-app-menusort" "$MENUDIR"; then
 		rm -rf "$MENUDIR/.git" "$MENUDIR/.github"
 		say "menusort 已投递到 package/luci-app-menusort"
 	else
