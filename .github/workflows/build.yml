@@ -41,12 +41,12 @@ env:
   ROOTFS_DATA_PARTSIZE: "4096"
   # 独立单包仓库（以本地 package/ 方式引入，不进 feeds 全量索引）
   # - luci-app-menusort  服务菜单排序（官方不提供，iiibeloved/luci-app-menusort）
-  # - luci-app-adguardhome  Docker 版 AdGuard Home（iiibeloved/luci-app-adguardhome，
-  #   v1.0.3+；kenzok8/small 里的是传统守护进程版，不用它）
+  # - luci-app-adguardhome  Docker 版 AdGuard Home（iiibeloved/luci-app-adguardhome；
+  #   kenzok8/small 里的是传统守护进程版，不用它）
+  # 无最低版本守卫 —— 每次构建 git clone --depth 1 拉 main HEAD，
+  # 两仓更新 IPK 后下一次固件自动带上最新版。
   PKG_MENUSORT_URL: https://github.com/iiibeloved/luci-app-menusort
   PKG_ADGUARDHOME_URL: https://github.com/iiibeloved/luci-app-adguardhome
-  ADGUARDHOME_MIN_VERSION: "1.0.0"
-  MENUSORT_MIN_VERSION: "1.0.8"
 
 jobs:
   # ---------- 上游变更检查（定时/手动均可，push 时跳过）----------
@@ -383,8 +383,6 @@ jobs:
           MK=/tmp/menusort-src/Makefile
           VER=$(sed -n 's/^PKG_VERSION:=//p' "$MK" | head -n1 | tr -d '[:space:]')
           REL=$(sed -n 's/^PKG_RELEASE:=//p' "$MK" | head -n1 | tr -d '[:space:]')
-          LOWEST=$(printf '%s\n%s\n' "$MENUSORT_MIN_VERSION" "$VER" | sort -V | head -n1)
-          [ "$LOWEST" = "$MENUSORT_MIN_VERSION" ] || { echo "::error::luci-app-menusort 版本回退: $VER < $MENUSORT_MIN_VERSION"; exit 1; }
           mkdir -p package; rm -rf package/luci-app-menusort
           cp -a /tmp/menusort-src/. package/luci-app-menusort/
           rm -rf package/luci-app-menusort/.git package/luci-app-menusort/.github
@@ -398,8 +396,6 @@ jobs:
           MK=/tmp/adguardhome-src/Makefile
           VER=$(sed -n 's/^PKG_VERSION:=//p' "$MK" | head -n1 | tr -d '[:space:]')
           REL=$(sed -n 's/^PKG_RELEASE:=//p' "$MK" | head -n1 | tr -d '[:space:]')
-          LOWEST=$(printf '%s\n%s\n' "$ADGUARDHOME_MIN_VERSION" "$VER" | sort -V | head -n1)
-          [ "$LOWEST" = "$ADGUARDHOME_MIN_VERSION" ] || { echo "::error::luci-app-adguardhome 版本回退: $VER < $ADGUARDHOME_MIN_VERSION"; exit 1; }
           mkdir -p package; rm -rf package/luci-app-adguardhome
           cp -a /tmp/adguardhome-src/. package/luci-app-adguardhome/
           rm -rf package/luci-app-adguardhome/.git package/luci-app-adguardhome/.github
