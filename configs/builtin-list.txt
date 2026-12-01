@@ -1,5 +1,6 @@
 # G68-PLUS 待映射包清单（builtin-list）
-# 来源：ImmortalWrt full 变体 566 包基线（run #42738895622 artifact 的 565 包 + luci-app-menusort）
+# 来源：ImmortalWrt full 变体 566 包基线（run #42738895622 artifact 的 565 包 + luci-app-adguardhome
+luci-app-menusort）
 # 用途：package-guard 以 iStoreOS 上游包清单为基准逐行比对，重复/冲突项会被自动注释。
 # 格式：一行一个包名；以 # 开头的行为注释，不参与比对。
 # 注意：本清单只做「映射与去重」，不直接参与构建；真正决定构建包的是 configs/g68-hybrid.config。
