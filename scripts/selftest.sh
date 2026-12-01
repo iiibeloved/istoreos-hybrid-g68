@@ -401,6 +401,24 @@ grep -q 'git clone --depth 1.*luci-app-menusort' "$HERE/scripts/apply-device.sh"
 	&& ok "apply-device.sh 会投递 menusort 源码包" \
 	|| bad "apply-device.sh 未投递 menusort（config 项会被丢弃）"
 
+echo "== 17. AdGuard Home 管理应用与内置应用版本记录守卫 =="
+grep -qx 'CONFIG_PACKAGE_luci-app-adguardhome=y' "$CFG" \
+	&& ok "已选 luci-app-adguardhome（AdGuard Home 服务菜单）" \
+	|| bad "缺少 luci-app-adguardhome（服务菜单将没有 AdGuard Home）"
+grep -q 'git clone --depth 1.*luci-app-adguardhome' "$HERE/scripts/apply-device.sh" \
+	&& ok "apply-device.sh 会投递 adguardhome 源码包" \
+	|| bad "apply-device.sh 未投递 adguardhome（config 项会被丢弃）"
+grep -q 'MENUSORT_MIN_VERSION=' "$HERE/scripts/apply-device.sh" \
+	&& grep -q 'ADGUARDHOME_MIN_VERSION=' "$HERE/scripts/apply-device.sh" \
+	&& ok "两个应用都有最低版本守卫" \
+	|| bad "缺少最低版本守卫（版本回退不会被拦截）"
+grep -q 'files/etc/g68-app-versions' "$HERE/scripts/apply-device.sh" \
+	&& ok "构建时会把实际版本与源码 commit 写入固件" \
+	|| bad "未记录内置应用版本（刷机后无法核对）"
+grep -q '内置独立仓库应用' "$HERE/.github/workflows/build.yml" \
+	&& ok "Release 说明会动态记录两个应用版本与 commit" \
+	|| bad "Release 说明缺少版本记录（版本无法在 Release 页面追溯）"
+
 if [ "$FAIL" -gt 0 ]; then
 	echo "自检失败：$FAIL 项"
 	exit 1

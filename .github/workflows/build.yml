@@ -511,6 +511,20 @@ jobs:
             echo "- 包数: **${PKGCOUNT}** 个"
             echo "- 镜像 sha256: \`${SHA}\`"
             echo ""
+            echo "### 内置独立仓库应用（本次构建实际版本）"
+            echo ""
+            MSV=$(awk -F' - ' '$1=="luci-app-menusort"{print $2; exit}' packages.manifest)
+            AGV=$(awk -F' - ' '$1=="luci-app-adguardhome"{print $2; exit}' packages.manifest)
+            VF=istoreos/files/etc/g68-app-versions
+            MSC=$(sed -n 's/^MENUSORT_COMMIT=//p' "$VF" 2>/dev/null || true)
+            AGC=$(sed -n 's/^ADGUARDHOME_COMMIT=//p' "$VF" 2>/dev/null || true)
+            echo "| 应用 | 本次版本 | 源码 commit | 构建提交 |"
+            echo "| --- | --- | --- | --- |"
+            echo "| \`luci-app-menusort\` | \`${MSV:-未检出}\` | \`${MSC:-未记录}\` | \`${GITHUB_SHA:0:8}\` |"
+            echo "| \`luci-app-adguardhome\` | \`${AGV:-未检出}\` | \`${AGC:-未记录}\` | \`${GITHUB_SHA:0:8}\` |"
+            echo ""
+            echo "> 两个包在每次构建时实时拉取各自 \`main\` 最新版，版本不写死在 README；实际版本以本表与 \`packages.manifest\` 为准，构建前有最低版本守卫（menusort 1.0.8 / adguardhome 1.0.0）。"
+            echo ""
             echo "### 刷机（与 immortalwrt 完全一致）"
             echo "1. USB 双公头线连接电脑与设备（OTG/靠网口 USB）"
             echo "2. RKDevTool v3.18 + 驱动 v5.12"
