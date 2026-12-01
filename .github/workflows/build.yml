@@ -564,7 +564,7 @@ jobs:
             echo "| \`luci-app-menusort\` | \`${MSV:-未检出}\` | \`${MSC:-未记录}\` | \`${GITHUB_SHA:0:8}\` |"
             echo "| \`luci-app-adguardhome\` | \`${AGV:-未检出}\` | \`${AGC:-未记录}\` | \`${GITHUB_SHA:0:8}\` |"
             echo ""
-            echo "> 两个包在每次构建时实时拉取各自 \`main\` 最新版，版本不写死在 README；实际版本以本表与 \`packages.manifest\` 为准，构建前有最低版本守卫（menusort 1.0.8 / adguardhome 1.0.0）。"
+            echo "> 两个包在每次构建时实时拉取各自 \`main\` 最新版，版本不写死在 README；实际版本以本表与 \`packages.manifest\` 为准。"
             echo ""
             echo "### 刷机（与 immortalwrt 完全一致）"
             echo "1. USB 双公头线连接电脑与设备（OTG/靠网口 USB）"
