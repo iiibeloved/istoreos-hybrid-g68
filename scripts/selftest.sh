@@ -419,6 +419,17 @@ grep -q '内置独立仓库应用' "$HERE/.github/workflows/build.yml" \
 	&& ok "Release 说明会动态记录两个应用版本与 commit" \
 	|| bad "Release 说明缺少版本记录（版本无法在 Release 页面追溯）"
 
+echo "== 18. 内置应用必须拉 latest（禁止版本钉死）=="
+if grep -qE 'git (clone|checkout)[^#]*(--branch|--tag)|git checkout[^#]*v[0-9]' "$HERE/scripts/apply-device.sh"; then
+	bad "发现固定分支/标签/版本的拉取命令（可能不是 latest）"
+else
+	ok "没有固定版本拉取；每次 clone 默认分支 HEAD（latest）"
+fi
+grep -q 'rm -rf "$MENUDIR"' "$HERE/scripts/apply-device.sh" \
+	&& grep -q 'rm -rf "$AGHDIR"' "$HERE/scripts/apply-device.sh" \
+	&& ok "每次构建强制覆盖同名包，避免旧版本残留" \
+	|| bad "存在跳过克隆/复用旧包的路径，无法保证 latest"
+
 if [ "$FAIL" -gt 0 ]; then
 	echo "自检失败：$FAIL 项"
 	exit 1
